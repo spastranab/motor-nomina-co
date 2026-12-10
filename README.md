@@ -1,0 +1,89 @@
+# motor-nomina-co
+
+Librería en Rust para el cálculo de nómina colombiana. Modela el contrato laboral como una secuencia cronológica de eventos (condiciones iniciales y novedades posteriores) y determina su estado jurídico en cualquier fecha, sus prórrogas y los subperiodos de liquidación dentro de cada ciclo de pago, vinculando cada parámetro a su sustento normativo.
+
+## Cómo funciona
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/flujo-oscuro.svg">
+  <img src="docs/diagramas/flujo.svg" alt="Cómo funciona: los hechos con fecha forman la historia del contrato; de ella salen el estado en cada fecha y los tramos de cada periodo.">
+</picture>
+
+La aplicación cliente aporta los eventos contractuales fechados; a partir de ellos, el motor deriva el estado vigente y la partición en tramos de liquidación. Los nodos en línea punteada corresponden a los módulos de cálculo en desarrollo (sueldo, recargos, aportes, prestaciones y liquidación final).
+
+## Qué hace hoy
+
+| Módulo | Alcance funcional | Especificación |
+|---|---|---|
+| Calendario comercial | Cómputo bajo convención 30/360; tratamiento del día 31 y cierre de febrero | [calendario](docs/reglas/calendario.md) |
+| Festivos | Determinación de los 18 festivos anuales de Colombia, aplicando traslado al lunes (Ley 51 de 1983) | [festivos](docs/reglas/festivos.md) |
+| Valores legales por fecha | Salario mínimo, auxilio de transporte, jornada máxima, recargo dominical e inicio de jornada nocturna, indexados por vigencia y norma | [valores legales](docs/reglas/valores-legales.md) |
+| Historia contractual | Contratos a término indefinido, término fijo (prórroga automática y límite de 4 años según Ley 2466 de 2025) y obra o labor; otrosíes, preavisos con alerta desde 45 días antes del vencimiento, terminación y anulación | [término fijo](docs/reglas/termino-fijo.md), [obra o labor](docs/reglas/obra-o-labor.md) |
+| Tramos de liquidación | Partición de un periodo de pago ante variaciones salariales o cambios de vigencia normativa | [tramos](docs/reglas/tramos.md) |
+
+Hoja de ruta de los siguientes módulos, en orden de implementación: devengos básicos y auxilio de transporte, recargos y horas extra, ausentismo, bases de cotización y aportes, prestaciones sociales, liquidación definitiva y retención en la fuente.
+
+## Uso
+
+```toml
+[dependencies]
+motor-nomina-co = { git = "https://github.com/spastranab/motor-nomina-co" }
+```
+
+```rust
+use motor_nomina_co::prelude::*;
+
+// Término fijo de 90 días con un otrosí.
+let mut contrato = Contrato::termino_fijo(fecha(2026, 3, 1), Duracion::dias(90))
+    .con_salario(pesos(2_000_000));
+contrato.registrar(Evento::Otrosi { desde: fecha(2026, 7, 10), salario: pesos(2_400_000) })?;
+
+// ¿Cómo está el contrato hoy?
+println!("{}", contrato.estado_al(fecha(2026, 7, 20)));
+
+// ¿Qué cambia dentro de esta quincena?
+let tramos = contrato.tramos(Quincena::primera(2026, 7), Vigencias::oficiales())?;
+```
+
+```text
+Estado al 20-jul-2026: vigente, término fijo.
+En su prórroga 1. Termina el 30-ago-2026.
+Renovación: por decidir. El aviso de no renovar va a más tardar el 31-jul-2026 (faltan 11 días).
+Puede durar hasta el 28-feb-2030 (tope de 4 años).
+- prórroga 1: vencía el 30-may-2026 y ninguna parte avisó a más tardar el 30-abr-2026 que quería terminarlo, así que se renovó por un término igual hasta el 30-ago-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
+! vence el 30-ago-2026: para no renovarlo hay que avisar a más tardar el 31-jul-2026 (faltan 11 días); si nadie avisa, se renueva por un término igual hasta el 30-nov-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
+
+Quincena del 1-jul-2026 al 15-jul-2026:
+- del 1-jul-2026 al 9-jul-2026 (9 días): salario $2.000.000, hora ÷ 220 (44 h), dominical 90 %, noche desde 19:00
+    por qué empieza: inicio del periodo
+    por qué empieza: recargo dominical y festivo: 90 % (Ley 2466 de 2025 art. 14: CST art. 179 parágrafo transitorio)
+    domingo 5-jul-2026
+- del 10-jul-2026 al 14-jul-2026 (5 días): salario $2.400.000, hora ÷ 220 (44 h), dominical 90 %, noche desde 19:00
+    por qué empieza: otrosí: salario $2.400.000
+    domingo 12-jul-2026
+- del 15-jul-2026 al 15-jul-2026 (1 día): salario $2.400.000, hora ÷ 210 (42 h), dominical 90 %, noche desde 19:00
+    por qué empieza: jornada máxima semanal: 42 h (Ley 2101 de 2021 art. 3; CST art. 161 modificado por la Ley 2466 de 2025 art. 11)
+```
+
+El ejemplo completo se encuentra en [`examples/dia1.rs`](examples/dia1.rs) y se ejecuta con `cargo run --example dia1`.
+
+## Cada regla con su norma
+
+Cada módulo cuenta con su especificación en [`docs/reglas/`](docs/reglas), donde se documenta la fuente legal aplicable, la regla implementada por el motor, los criterios adoptados frente a ambigüedades interpretativas y casos de ejemplo resueltos. Cada caso respalda una prueba automatizada en [`tests/casos/`](tests/casos), construida a partir de escenarios operativos de nómina con datos ficticios.
+
+Los parámetros legales se mantienen en [`parametros/legales.csv`](parametros/legales.csv), registrados con su fecha de entrada en vigor y su referencia normativa; el sistema rechaza cualquier entrada que carezca de sustento legal explícito.
+
+## Licencia
+
+Este proyecto se distribuye bajo un esquema de doble licencia:
+
+- **Código abierto (AGPL-3.0):** Puedes usar, modificar y distribuir esta librería de forma gratuita bajo los términos de la licencia [GNU AGPLv3](LICENSE). Si integras este motor en una aplicación distribuida o en un servicio accesible a través de red (SaaS/API), debes liberar el código fuente completo de tu aplicación bajo la misma licencia.
+- **Licencia comercial:** Si deseas incorporar `motor-nomina-co` dentro de software propietario o servicios cerrados sin las obligaciones de copyleft de la AGPL-3.0, puedes adquirir una [licencia comercial](COMMERCIAL.md).
+
+## Contribuciones
+
+Las contribuciones son bienvenidas mediante *Pull Requests*. Para poder mantener el esquema de doble licencia del proyecto, al enviar un aporte aceptas firmar nuestro acuerdo de contribución ([CLA](CLA.md)), conservando siempre los derechos de autor sobre tu código. Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Aviso
+
+Esta librería no reemplaza la asesoría de un contador o abogado laboral. Si encuentras una regla mal aplicada, abre un *issue* con la norma que la contradice.

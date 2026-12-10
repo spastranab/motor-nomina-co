@@ -259,6 +259,10 @@ fn contrato_firmado_que_nunca_empezo() {
     c.registrar(Evento::Anulacion).unwrap();
     assert_eq!(c.estado_al(fecha(2026, 9, 15)).situacion, Situacion::Anulado);
     assert!(c
+        .tramos(Periodo::mes(2026, 9), Vigencias::oficiales())
+        .unwrap()
+        .is_empty());
+    assert!(c
         .registrar(Evento::Otrosi {
             desde: fecha(2026, 9, 2),
             salario: pesos(1_900_000)

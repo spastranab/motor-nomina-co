@@ -5,4 +5,5 @@
 mod calendario;
 mod contrato;
 mod festivos;
+mod tramos;
 mod vigencias;
