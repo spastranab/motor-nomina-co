@@ -145,3 +145,40 @@ fn la_segunda_quincena_de_febrero_vale_15_dias() {
     assert_eq!(t[0].dias, 15);
     assert_eq!(Quincena::segunda(2026, 2).dias(), 15);
 }
+
+#[test]
+fn sin_el_decreto_del_anio_no_se_liquida_enero() {
+    let c = Contrato::indefinido(fecha(2026, 3, 1)).con_salario(pesos(3_000_000));
+    assert!(matches!(
+        c.tramos(Quincena::primera(2027, 1), vig()),
+        Err(Error::FaltaDecreto { anio: 2027, .. })
+    ));
+    // Un periodo que cruza el 1 de enero tampoco: enero no se paga con los
+    // valores de diciembre.
+    let cruza = Periodo::new(fecha(2026, 12, 16), fecha(2027, 1, 15)).unwrap();
+    assert!(matches!(
+        c.tramos(cruza, vig()),
+        Err(Error::FaltaDecreto { anio: 2027, .. })
+    ));
+    // Diciembre sí.
+    assert!(c.tramos(Quincena::segunda(2026, 12), vig()).is_ok());
+}
+
+#[test]
+fn con_el_decreto_el_periodo_se_parte_el_1_de_enero() {
+    let texto = format!(
+        "{}\nsalario_minimo,2027-01-01,1900000,valor inventado\n\
+         auxilio_transporte,2027-01-01,270000,valor inventado\n",
+        include_str!("../../parametros/legales.csv")
+    );
+    let v = Vigencias::desde_csv(&texto).unwrap();
+    let c = Contrato::indefinido(fecha(2026, 3, 1));
+    let cruza = Periodo::new(fecha(2026, 12, 16), fecha(2027, 1, 15)).unwrap();
+    let t = c.tramos(cruza, &v).unwrap();
+    assert_eq!(t.len(), 2);
+    assert_eq!(
+        (t[0].hasta, t[0].salario),
+        (fecha(2026, 12, 31), pesos(1_750_905))
+    );
+    assert_eq!((t[1].desde, t[1].salario), (fecha(2027, 1, 1), pesos(1_900_000)));
+}

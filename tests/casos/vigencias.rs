@@ -127,3 +127,47 @@ fn la_tabla_rechaza_lineas_mal_hechas() {
         Error::ArchivoVigencias { .. }
     ));
 }
+
+#[test]
+fn el_minimo_de_un_anio_no_sirve_para_el_siguiente() {
+    // El decreto de 2027 todavía no está: preguntar por enero de 2027 es un
+    // error, no el mínimo de 2026.
+    let v = Vigencias::oficiales();
+    let e = v.salario_minimo(fecha(2027, 1, 5)).unwrap_err();
+    assert_eq!(
+        e,
+        Error::FaltaDecreto {
+            concepto: "salario mínimo",
+            anio: 2027,
+            anterior: fecha(2026, 1, 1)
+        }
+    );
+    assert!(e.to_string().starts_with("falta el salario mínimo de 2027"));
+    assert!(matches!(
+        v.auxilio_transporte(fecha(2027, 1, 5)),
+        Err(Error::FaltaDecreto { anio: 2027, .. })
+    ));
+
+    // Lo que fija la ley con fecha sí sigue: la jornada de 42 horas y el
+    // dominical al 100 % desde el 1 de julio de 2027.
+    assert_eq!(v.jornada_semanal(fecha(2027, 1, 5)).unwrap().valor, 42);
+    assert_eq!(v.recargo_dominical(fecha(2027, 7, 1)).unwrap().valor, 100);
+}
+
+#[test]
+fn con_el_decreto_cargado_el_anio_nuevo_funciona() {
+    let texto = format!(
+        "{}\nsalario_minimo,2027-01-01,1900000,valor inventado\n\
+         auxilio_transporte,2027-01-01,270000,valor inventado\n",
+        include_str!("../../parametros/legales.csv")
+    );
+    let v = Vigencias::desde_csv(&texto).unwrap();
+    assert_eq!(
+        v.salario_minimo(fecha(2027, 1, 5)).unwrap().valor,
+        pesos(1_900_000)
+    );
+    assert_eq!(
+        v.salario_minimo(fecha(2026, 12, 31)).unwrap().valor,
+        pesos(1_750_905)
+    );
+}

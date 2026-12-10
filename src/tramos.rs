@@ -134,6 +134,12 @@ impl Contrato {
         for c in vigencias.cambios(desde, hasta) {
             cortes.insert(c.fecha);
         }
+        // El mínimo y el auxilio son de cada año: un periodo que cruza el 1 de
+        // enero se parte ahí aunque falte el decreto, para no pagar enero con
+        // los valores de diciembre.
+        for anio in desde.anio() + 1..=hasta.anio() {
+            cortes.insert(fecha(anio, 1, 1));
+        }
         for (f, _) in self.otrosies() {
             if f > desde && f <= hasta {
                 cortes.insert(f);

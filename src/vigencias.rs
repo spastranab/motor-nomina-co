@@ -53,6 +53,13 @@ impl Concepto {
         }
     }
 
+    /// Se fija cada año por decreto: cada valor rige solo en el año en que
+    /// empieza. El salario mínimo se fija para cada año (Ley 278 de 1996,
+    /// art. 8) y el auxilio de transporte se decreta con él.
+    pub fn es_anual(self) -> bool {
+        matches!(self, Concepto::SalarioMinimo | Concepto::AuxilioTransporte)
+    }
+
     fn desde_clave(clave: &str) -> Option<Concepto> {
         Concepto::TODOS.into_iter().find(|c| c.clave() == clave)
     }
@@ -182,13 +189,22 @@ impl Vigencias {
     }
 
     fn linea(&self, concepto: Concepto, dia: Fecha) -> Result<&Linea, Error> {
-        self.lineas
+        let l = self
+            .lineas
             .iter()
             .rfind(|l| l.concepto == concepto && l.desde <= dia)
             .ok_or(Error::SinVigencia {
                 concepto: concepto.nombre(),
                 fecha: dia,
-            })
+            })?;
+        if concepto.es_anual() && l.desde.anio() < dia.anio() {
+            return Err(Error::FaltaDecreto {
+                concepto: concepto.nombre(),
+                anio: dia.anio(),
+                anterior: l.desde,
+            });
+        }
+        Ok(l)
     }
 
     fn vigente<T>(

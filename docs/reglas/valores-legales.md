@@ -19,6 +19,7 @@ Los valores que la ley cambia con el tiempo viven en `parametros/legales.csv`, c
 
 ## Detalles que importan
 
+- **El salario mínimo y el auxilio de transporte son de cada año.** El mínimo se fija para cada año (Ley 278 de 1996, art. 8) y el auxilio se decreta con él. Cada valor rige solo en el año en que empieza. Si se pide un día de un año sin decreto cargado, la respuesta es el error `FaltaDecreto` («falta el salario mínimo de 2027…»). Un periodo que cruza el 1 de enero se parte ese día, así que enero nunca se paga con los valores de diciembre. Cuando sale el decreto, se agrega una línea al archivo; mientras sale una versión nueva de la librería, la empresa puede cargar su propia tabla con `Vigencias::desde_csv`.
 - **La noche desde las 19:00** rige «seis (6) meses después de la sanción» de la Ley 2466, que se sancionó el 25 de junio de 2025 (art. 10, parágrafo 2).
 - **El recargo dominical** sube en fechas fijas. La Ley 2466 dice que el empleador «podrá» aplicarlo de manera gradual, así que puede adoptar el 100 % antes. Igual pasa con la jornada en la Ley 2101. Una empresa que lo hizo carga su propia tabla con `Vigencias::desde_csv`.
 - **El divisor de la hora** (`Tramo::divisor_hora`) es la jornada semanal ÷ 6 días × 30 días: 240 con 48 h, 220 con 44 h y 210 con 42 h. La ley fija la jornada, no el divisor; esta es la convención con la que se paga.

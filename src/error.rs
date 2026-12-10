@@ -11,6 +11,12 @@ pub enum Error {
     PlazoInvalido(String),
     /// No hay un valor legal vigente en esa fecha.
     SinVigencia { concepto: &'static str, fecha: Fecha },
+    /// Un valor que se fija cada año por decreto no tiene el de ese año.
+    FaltaDecreto {
+        concepto: &'static str,
+        anio: i32,
+        anterior: Fecha,
+    },
     /// El archivo de valores legales tiene una línea mal formada.
     ArchivoVigencias { linea: usize, motivo: String },
     /// Un evento no se puede registrar en el contrato.
@@ -40,6 +46,15 @@ impl fmt::Display for Error {
             Error::SinVigencia { concepto, fecha } => {
                 write!(f, "no hay {concepto} vigente el {fecha}")
             }
+            Error::FaltaDecreto {
+                concepto,
+                anio,
+                anterior,
+            } => write!(
+                f,
+                "falta el {concepto} de {anio}: se fija cada año por decreto y el último registrado \
+                 rige desde el {anterior}; agrégalo a los valores legales"
+            ),
             Error::ArchivoVigencias { linea, motivo } => {
                 write!(f, "archivo de valores legales, línea {linea}: {motivo}")
             }
