@@ -18,7 +18,7 @@ La aplicación cliente aporta los eventos contractuales fechados; a partir de el
 | Calendario comercial | Cómputo bajo convención 30/360; tratamiento del día 31 y cierre de febrero | [calendario](docs/reglas/calendario.md) |
 | Festivos | Determinación de los 18 festivos anuales de Colombia, aplicando traslado al lunes (Ley 51 de 1983) | [festivos](docs/reglas/festivos.md) |
 | Valores legales por fecha | Salario mínimo, auxilio de transporte, jornada máxima, recargo dominical e inicio de jornada nocturna, indexados por vigencia y norma | [valores legales](docs/reglas/valores-legales.md) |
-| Historia contractual | Contratos a término indefinido, término fijo (prórroga automática y límite de 4 años según Ley 2466 de 2025) y obra o labor; otrosíes, preavisos con alerta desde 45 días antes del vencimiento, terminación y anulación | [término fijo](docs/reglas/termino-fijo.md), [obra o labor](docs/reglas/obra-o-labor.md) |
+| Historia contractual | Contratos a término indefinido, término fijo (prórroga automática y límite de 4 años según Ley 2466 de 2025) y obra o labor; otrosíes, notificaciones de no renovación con alerta desde 45 días antes del vencimiento, terminación y anulación | [término fijo](docs/reglas/termino-fijo.md), [obra o labor](docs/reglas/obra-o-labor.md) |
 | Tramos de liquidación | Partición de un periodo de pago ante variaciones salariales o cambios de vigencia normativa | [tramos](docs/reglas/tramos.md) |
 
 Hoja de ruta de los siguientes módulos, en orden de implementación: devengos básicos y auxilio de transporte, recargos y horas extra, ausentismo, bases de cotización y aportes, prestaciones sociales, liquidación definitiva y retención en la fuente.
@@ -48,10 +48,10 @@ let tramos = contrato.tramos(Quincena::primera(2026, 7), Vigencias::oficiales())
 ```text
 Estado al 20-jul-2026: vigente, término fijo.
 En su prórroga 1. Termina el 30-ago-2026.
-Renovación: por decidir. El aviso de no renovar va a más tardar el 31-jul-2026 (faltan 11 días).
+Renovación: por decidir. La notificación de no renovación va a más tardar el 31-jul-2026 (faltan 11 días).
 Puede durar hasta el 28-feb-2030 (tope de 4 años).
-- prórroga 1: vencía el 30-may-2026 y ninguna parte avisó a más tardar el 30-abr-2026 que quería terminarlo, así que se renovó por un término igual hasta el 30-ago-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
-! vence el 30-ago-2026: para no renovarlo hay que avisar a más tardar el 31-jul-2026 (faltan 11 días); si nadie avisa, se renueva por un término igual hasta el 30-nov-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
+- prórroga 1: vencía el 30-may-2026 y ninguna parte notificó a más tardar el 30-abr-2026 que quería terminarlo, así que se renovó por un término igual hasta el 30-ago-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
+! vence el 30-ago-2026: para no renovarlo hay que notificar a más tardar el 31-jul-2026 (faltan 11 días); si nadie notifica, se renueva por un término igual hasta el 30-nov-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
 
 Quincena del 1-jul-2026 al 15-jul-2026:
 - del 1-jul-2026 al 9-jul-2026 (9 días): salario $2.000.000, hora ÷ 220 (44 h), dominical 90 %, noche desde 19:00
@@ -69,7 +69,7 @@ El ejemplo completo se encuentra en [`examples/contrato_y_quincena.rs`](examples
 
 | Más ejemplos | Qué muestra |
 |---|---|
-| [`examples/vencimientos.rs`](examples/vencimientos.rs) | Varios contratos en una fecha: cuáles hay que decidir y hasta cuándo se puede avisar |
+| [`examples/vencimientos.rs`](examples/vencimientos.rs) | Varios contratos en una fecha: cuáles hay que decidir y hasta cuándo se puede notificar |
 | [`examples/terminaciones.rs`](examples/terminaciones.rs) | Un término fijo que no se renueva y una renuncia a mitad de quincena |
 
 ## Cada regla con su norma

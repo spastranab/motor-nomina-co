@@ -1,6 +1,6 @@
 //! El contrato como una historia de eventos con fecha.
 //!
-//! Un contrato guarda cómo se pactó y lo que le pasó después (otrosíes, avisos, terminación). Su estado en cualquier fecha
+//! Un contrato guarda cómo se pactó y lo que le pasó después (otrosíes, notificaciones, terminación). Su estado en cualquier fecha
 //! se deriva de esa historia y de la ley: si un término fijo se renovó, si
 //! pasó a indefinido, cuándo termina. Ver `docs/reglas/termino-fijo.md` y
 //! `docs/reglas/obra-o-labor.md`.
@@ -115,7 +115,7 @@ pub enum Evento {
     /// Una de las partes manifiesta que no quiere renovar un término fijo.
     /// Impide la renovación si se da con 30 días o más de antelación al
     /// vencimiento (CST art. 46).
-    AvisoDeNoRenovar { fecha: Fecha },
+    NotificacionDeNoRenovacion { fecha: Fecha },
     /// Terminó la obra o labor contratada.
     FinDeLaObra { fecha: Fecha },
     /// El último día del contrato.
@@ -129,7 +129,7 @@ impl Evento {
     fn fecha(&self) -> Option<Fecha> {
         match self {
             Evento::Otrosi { desde, .. } => Some(*desde),
-            Evento::AvisoDeNoRenovar { fecha }
+            Evento::NotificacionDeNoRenovacion { fecha }
             | Evento::FinDeLaObra { fecha }
             | Evento::Terminacion { fecha, .. } => Some(*fecha),
             Evento::Anulacion => None,
@@ -229,28 +229,31 @@ impl fmt::Display for Estado {
 }
 
 /// Dónde está un término fijo frente a su próximo vencimiento. La ley pide
-/// avisar a más tardar 30 días antes del vencimiento para no renovarlo
+/// notificar a más tardar 30 días antes del vencimiento para no renovarlo
 /// (CST art. 46); la alerta empieza antes, según la anticipación de la
-/// empresa ([`ANTICIPACION_AVISO`] por defecto).
+/// empresa ([`ANTICIPACION_NOTIFICACION`] por defecto).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Vencimiento {
     /// Todavía no hay que decidir: la alerta empieza el día `abre`.
     Lejos {
         vence: Fecha,
         abre: Fecha,
-        limite_aviso: Fecha,
+        limite_notificacion: Fecha,
     },
-    /// Hay que decidir: para no renovarlo, avisar a más tardar `limite_aviso`.
+    /// Hay que decidir: para no renovarlo, notificar a más tardar `limite_notificacion`.
     PorDecidir {
         vence: Fecha,
-        limite_aviso: Fecha,
+        limite_notificacion: Fecha,
         faltan: u32,
     },
-    /// Ya pasó el último día para avisar y no hubo aviso: se renueva, o pasa a
+    /// Ya pasó el último día para notificar y no hubo notificación: se renueva, o pasa a
     /// indefinido si vence en el tope de 4 años y la persona sigue.
-    Tarde { vence: Fecha, limite_aviso: Fecha },
-    /// Hubo aviso a tiempo: termina en el vencimiento.
-    Avisado { vence: Fecha },
+    Tarde {
+        vence: Fecha,
+        limite_notificacion: Fecha,
+    },
+    /// Hubo notificación a tiempo: termina en el vencimiento.
+    Notificado { vence: Fecha },
 }
 
 fn faltan_texto(faltan: u32) -> String {
@@ -264,28 +267,28 @@ fn faltan_texto(faltan: u32) -> String {
 impl fmt::Display for Vencimiento {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
-            Vencimiento::Lejos { limite_aviso, .. } => write!(
+            Vencimiento::Lejos { limite_notificacion, .. } => write!(
                 f,
-                "Renovación: todavía no hay que decidir. El aviso de no renovar va a más tardar el {}.",
-                limite_aviso.corta()
+                "Renovación: todavía no hay que decidir. La notificación de no renovación va a más tardar el {}.",
+                limite_notificacion.corta()
             ),
             Vencimiento::PorDecidir {
-                limite_aviso, faltan, ..
+                limite_notificacion, faltan, ..
             } => write!(
                 f,
-                "Renovación: por decidir. El aviso de no renovar va a más tardar el {} ({}).",
-                limite_aviso.corta(),
+                "Renovación: por decidir. La notificación de no renovación va a más tardar el {} ({}).",
+                limite_notificacion.corta(),
                 faltan_texto(faltan)
             ),
-            Vencimiento::Tarde { limite_aviso, .. } => write!(
+            Vencimiento::Tarde { limite_notificacion, .. } => write!(
                 f,
-                "Renovación: ya pasó el último día para avisar ({}).",
-                limite_aviso.corta()
+                "Renovación: ya pasó el último día para notificar ({}).",
+                limite_notificacion.corta()
             ),
-            Vencimiento::Avisado { vence } => {
+            Vencimiento::Notificado { vence } => {
                 write!(
                     f,
-                    "Renovación: no se renueva; hubo aviso a tiempo y termina el {}.",
+                    "Renovación: no se renueva; hubo notificación a tiempo y termina el {}.",
                     vence.corta()
                 )
             }
@@ -302,15 +305,15 @@ pub struct Contrato {
     obra: Option<String>,
     salario: Salario,
     integral: bool,
-    anticipacion_aviso: u32,
+    anticipacion_notificacion: u32,
     eventos: Vec<Evento>,
 }
 
 /// Días antes del vencimiento de un término fijo en que el estado empieza a
 /// recordar que hay que decidir si se renueva. Deja 15 días antes del último
-/// día para avisar. Es una política de la empresa, no de la ley: se cambia con
-/// [`Contrato::con_anticipacion_de_aviso`].
-pub const ANTICIPACION_AVISO: u32 = 45;
+/// día para notificar. Es una política de la empresa, no de la ley: se cambia con
+/// [`Contrato::con_anticipacion_de_notificacion`].
+pub const ANTICIPACION_NOTIFICACION: u32 = 45;
 
 impl Contrato {
     fn nuevo(modalidad: Modalidad, inicio: Fecha) -> Contrato {
@@ -321,7 +324,7 @@ impl Contrato {
             obra: None,
             salario: Salario::Minimo,
             integral: false,
-            anticipacion_aviso: ANTICIPACION_AVISO,
+            anticipacion_notificacion: ANTICIPACION_NOTIFICACION,
             eventos: Vec::new(),
         }
     }
@@ -375,9 +378,9 @@ impl Contrato {
     }
 
     /// Cuántos días antes del vencimiento de un término fijo empieza la
-    /// alerta para decidir si se renueva. Por defecto, [`ANTICIPACION_AVISO`].
-    pub fn con_anticipacion_de_aviso(mut self, dias: u32) -> Contrato {
-        self.anticipacion_aviso = dias;
+    /// alerta para decidir si se renueva. Por defecto, [`ANTICIPACION_NOTIFICACION`].
+    pub fn con_anticipacion_de_notificacion(mut self, dias: u32) -> Contrato {
+        self.anticipacion_notificacion = dias;
         self
     }
 
@@ -427,9 +430,9 @@ impl Contrato {
             return invalido(format!("el contrato ya terminó el {t}: no admite más eventos"));
         }
         match &evento {
-            Evento::AvisoDeNoRenovar { .. } if self.modalidad != Modalidad::TerminoFijo => {
+            Evento::NotificacionDeNoRenovacion { .. } if self.modalidad != Modalidad::TerminoFijo => {
                 return invalido(format!(
-                    "el aviso de no renovar solo aplica a un término fijo ({ART_46})"
+                    "la notificación de no renovación solo aplica a un término fijo ({ART_46})"
                 ));
             }
             Evento::FinDeLaObra { .. } if self.modalidad != Modalidad::ObraOLabor => {
@@ -596,11 +599,11 @@ impl Contrato {
             .find(|&n| self.inicio.mas_meses(n as i32).anterior() == fin0)
             .map(Duracion::Meses)
             .unwrap_or(Duracion::Dias(pactado.max(1)));
-        let avisos: Vec<Fecha> = self
+        let notificaciones: Vec<Fecha> = self
             .eventos
             .iter()
             .filter_map(|e| match e {
-                Evento::AvisoDeNoRenovar { fecha } => Some(*fecha),
+                Evento::NotificacionDeNoRenovacion { fecha } => Some(*fecha),
                 _ => None,
             })
             .collect();
@@ -618,46 +621,48 @@ impl Contrato {
         };
 
         loop {
-            let limite_aviso = hasta.mas_dias(-30);
-            let aviso_a_tiempo = avisos.iter().any(|a| *a >= desde && *a <= limite_aviso);
+            let limite_notificacion = hasta.mas_dias(-30);
+            let notificacion_a_tiempo = notificaciones
+                .iter()
+                .any(|a| *a >= desde && *a <= limite_notificacion);
             let terminado_antes = terminacion.is_some_and(|(t, _)| t <= hasta);
 
             if dia <= hasta || terminado_antes {
                 estado.fin_previsto = (dia >= self.inicio).then_some(hasta);
                 estado.prorrogas = renovaciones;
                 if let Some((t, MotivoRetiro::VencimientoDelPlazo)) = terminacion {
-                    if t == hasta && !aviso_a_tiempo {
+                    if t == hasta && !notificacion_a_tiempo {
                         estado.alertas.push(Razon::new(
                             format!(
-                                "se terminó por vencimiento el {} sin aviso a más tardar el {}: el contrato ya se \
+                                "se terminó por vencimiento el {} sin notificación a más tardar el {}: el contrato ya se \
                                  había renovado, así que terminarlo es un despido sin justa causa",
                                 t.corta(),
-                                limite_aviso.corta()
+                                limite_notificacion.corta()
                             ),
                             "CST arts. 46 y 64",
                         ));
                     }
                 }
                 if terminacion.is_none() && dia >= self.inicio {
-                    let abre = hasta.mas_dias(-(self.anticipacion_aviso as i64));
-                    let v = if aviso_a_tiempo {
-                        Vencimiento::Avisado { vence: hasta }
-                    } else if dia > limite_aviso {
+                    let abre = hasta.mas_dias(-(self.anticipacion_notificacion as i64));
+                    let v = if notificacion_a_tiempo {
+                        Vencimiento::Notificado { vence: hasta }
+                    } else if dia > limite_notificacion {
                         Vencimiento::Tarde {
                             vence: hasta,
-                            limite_aviso,
+                            limite_notificacion,
                         }
                     } else if dia < abre {
                         Vencimiento::Lejos {
                             vence: hasta,
                             abre,
-                            limite_aviso,
+                            limite_notificacion,
                         }
                     } else {
                         Vencimiento::PorDecidir {
                             vence: hasta,
-                            limite_aviso,
-                            faltan: dia.dias_calendario_hasta(limite_aviso) as u32,
+                            limite_notificacion,
+                            faltan: dia.dias_calendario_hasta(limite_notificacion) as u32,
                         }
                     };
                     estado.vencimiento = Some(v);
@@ -669,7 +674,7 @@ impl Contrato {
                         } else {
                             let (nuevo, un_anio, _) = proxima(renovaciones + 1, hasta);
                             format!(
-                                "si nadie avisa, se renueva {} hasta el {}",
+                                "si nadie notifica, se renueva {} hasta el {}",
                                 if un_anio {
                                     "por un año"
                                 } else {
@@ -680,24 +685,24 @@ impl Contrato {
                         };
                         let texto = match v {
                             Vencimiento::PorDecidir { faltan, .. } => format!(
-                                "vence el {}: para no renovarlo hay que avisar a más tardar el {} ({}); {despues}",
+                                "vence el {}: para no renovarlo hay que notificar a más tardar el {} ({}); {despues}",
                                 hasta.corta(),
-                                limite_aviso.corta(),
+                                limite_notificacion.corta(),
                                 faltan_texto(faltan)
                             ),
                             _ => format!(
-                                "vence el {} y ya pasó el último día para avisar ({}); {despues}",
+                                "vence el {} y ya pasó el último día para notificar ({}); {despues}",
                                 hasta.corta(),
-                                limite_aviso.corta()
+                                limite_notificacion.corta()
                             ),
                         };
                         estado.alertas.push(Razon::new(texto, ART_46));
                     }
                 }
-                if aviso_a_tiempo && terminacion.is_none() && dia <= hasta {
+                if notificacion_a_tiempo && terminacion.is_none() && dia <= hasta {
                     estado.razones.push(Razon::new(
                         format!(
-                            "hubo aviso de no renovar a tiempo: vence el {} y no se renueva",
+                            "hubo notificación de no renovación a tiempo: vence el {} y no se renueva",
                             hasta.corta()
                         ),
                         ART_46,
@@ -707,21 +712,24 @@ impl Contrato {
             }
 
             // El periodo [desde, hasta] terminó antes de `dia`.
-            if aviso_a_tiempo {
+            if notificacion_a_tiempo {
                 estado.situacion = Situacion::Terminado {
                     fecha: hasta,
                     motivo: MotivoRetiro::VencimientoDelPlazo,
                 };
                 estado.prorrogas = renovaciones;
                 estado.razones.push(Razon::new(
-                    format!("hubo aviso de no renovar a tiempo: venció el {}", hasta.corta()),
+                    format!(
+                        "hubo notificación de no renovación a tiempo: venció el {}",
+                        hasta.corta()
+                    ),
                     ART_46,
                 ));
                 match terminacion {
                     None => estado.alertas.push(Razon::new("falta registrar la terminación", ART_46)),
                     Some((t, _)) => estado.alertas.push(Razon::new(
                         format!(
-                            "venció el {} con aviso a tiempo, pero la terminación quedó registrada el {}: revisar \
+                            "venció el {} con notificación a tiempo, pero la terminación quedó registrada el {}: revisar \
                              si siguió trabajando después del vencimiento",
                             hasta.corta(),
                             t.corta()
@@ -731,12 +739,15 @@ impl Contrato {
                 }
                 return;
             }
-            for tarde in avisos.iter().filter(|a| **a > limite_aviso && **a <= hasta) {
+            for tarde in notificaciones
+                .iter()
+                .filter(|a| **a > limite_notificacion && **a <= hasta)
+            {
                 estado.alertas.push(Razon::new(
                     format!(
-                        "el aviso del {} llegó tarde: debía darse a más tardar el {}",
+                        "la notificación del {} llegó tarde: debía hacerse a más tardar el {}",
                         tarde.corta(),
-                        limite_aviso.corta()
+                        limite_notificacion.corta()
                     ),
                     ART_46,
                 ));
@@ -761,10 +772,10 @@ impl Contrato {
             hasta = nuevo;
             let mut texto =
                 format!(
-                "prórroga {renovaciones}: vencía el {} y ninguna parte avisó a más tardar el {} que quería \
+                "prórroga {renovaciones}: vencía el {} y ninguna parte notificó a más tardar el {} que quería \
                  terminarlo, así que se renovó {} hasta el {}",
                 anterior.corta(),
-                limite_aviso.corta(),
+                limite_notificacion.corta(),
                 if un_anio { "por un año" } else { "por un término igual" },
                 hasta.corta()
             );

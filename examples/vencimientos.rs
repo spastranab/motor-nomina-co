@@ -7,8 +7,8 @@ use motor_nomina_co::prelude::*;
 fn main() -> Result<(), Error> {
     let hoy = fecha(2026, 12, 10);
 
-    let mut avisado = Contrato::termino_fijo(fecha(2026, 10, 1), Duracion::dias(90));
-    avisado.registrar(Evento::AvisoDeNoRenovar {
+    let mut notificado = Contrato::termino_fijo(fecha(2026, 10, 1), Duracion::dias(90));
+    notificado.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 11, 20),
     })?;
 
@@ -25,7 +25,7 @@ fn main() -> Result<(), Error> {
             "103",
             Contrato::termino_fijo(fecha(2026, 7, 1), Duracion::meses(6)),
         ),
-        ("104", avisado),
+        ("104", notificado),
         ("105", Contrato::indefinido(fecha(2025, 2, 1))),
     ];
 
@@ -43,20 +43,23 @@ fn main() -> Result<(), Error> {
             }
             Some(Vencimiento::PorDecidir {
                 vence,
-                limite_aviso,
+                limite_notificacion,
                 faltan,
             }) => format!(
-                "POR DECIDIR: vence el {}, avisar a más tardar el {} (faltan {faltan} días)",
+                "POR DECIDIR: vence el {}, notificar a más tardar el {} (faltan {faltan} días)",
                 vence.corta(),
-                limite_aviso.corta()
+                limite_notificacion.corta()
             ),
-            Some(Vencimiento::Tarde { vence, limite_aviso }) => format!(
-                "tarde: vence el {} y el aviso era hasta el {}; se renueva",
+            Some(Vencimiento::Tarde {
+                vence,
+                limite_notificacion,
+            }) => format!(
+                "tarde: vence el {} y la notificación era hasta el {}; se renueva",
                 vence.corta(),
-                limite_aviso.corta()
+                limite_notificacion.corta()
             ),
-            Some(Vencimiento::Avisado { vence }) => {
-                format!("avisado: termina el {}, liquidar", vence.corta())
+            Some(Vencimiento::Notificado { vence }) => {
+                format!("notificado: termina el {}, liquidar", vence.corta())
             }
         };
         println!("- contrato {codigo}, {}: {semaforo}", estado.modalidad);

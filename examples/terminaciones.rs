@@ -6,10 +6,10 @@
 use motor_nomina_co::prelude::*;
 
 fn main() -> Result<(), Error> {
-    // No renovar: aviso a tiempo y terminación por vencimiento.
+    // No renovar: notificación a tiempo y terminación por vencimiento.
     let mut fijo =
         Contrato::termino_fijo(fecha(2026, 3, 1), Duracion::dias(90)).con_salario(pesos(2_000_000));
-    fijo.registrar(Evento::AvisoDeNoRenovar {
+    fijo.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 4, 20),
     })?;
     fijo.registrar(Evento::Terminacion {

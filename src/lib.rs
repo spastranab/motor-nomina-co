@@ -21,7 +21,7 @@
 //! assert_eq!(estado.fin_previsto, Some(fecha(2026, 8, 30)));
 //!
 //! // Faltan menos de 45 días para el vencimiento: hay que decidir si se
-//! // renueva. Para no renovarlo, el aviso va a más tardar el 31 de julio.
+//! // renueva. Para no renovarlo, la notificación va a más tardar el 31 de julio.
 //! assert!(matches!(estado.vencimiento, Some(Vencimiento::PorDecidir { faltan: 11, .. })));
 //! assert_eq!(estado.alertas.len(), 1);
 //!
@@ -45,7 +45,7 @@ pub mod vigencias;
 
 pub use contrato::{
     vigencia_ley_2466, Contrato, Duracion, Estado, Evento, Modalidad, MotivoRetiro, Razon, Salario,
-    Situacion, Vencimiento, ANTICIPACION_AVISO,
+    Situacion, Vencimiento, ANTICIPACION_NOTIFICACION,
 };
 pub use dinero::Pesos;
 pub use error::Error;

@@ -5,8 +5,8 @@ fn fijo_90_dias() -> Contrato {
 }
 
 #[test]
-fn renovacion_automatica_sin_aviso() {
-    // Sin aviso con 30 días de antelación, la ley lo renueva.
+fn renovacion_automatica_sin_notificacion() {
+    // Sin notificación con 30 días de antelación, la ley lo renueva.
     let c = fijo_90_dias();
 
     let e = c.estado_al(fecha(2026, 5, 15));
@@ -87,10 +87,10 @@ fn contratos_vigentes_cuentan_el_tope_desde_la_ley() {
 }
 
 #[test]
-fn aviso_a_tiempo_y_aviso_tarde() {
-    // Aviso el 30 de abril: justo 30 días antes del 30 de mayo. No se renueva.
+fn notificacion_a_tiempo_y_tardia() {
+    // Notificación el 30 de abril: justo 30 días antes del 30 de mayo. No se renueva.
     let mut c = fijo_90_dias();
-    c.registrar(Evento::AvisoDeNoRenovar {
+    c.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 4, 30),
     })
     .unwrap();
@@ -105,9 +105,9 @@ fn aviso_a_tiempo_y_aviso_tarde() {
     assert_eq!(e.alertas[0].texto, "falta registrar la terminación");
     assert_eq!(c.ultimo_dia(), Some(fecha(2026, 5, 30)));
 
-    // Aviso el 1 de mayo: un día tarde. Se renueva y queda la alerta.
+    // Notificación el 1 de mayo: un día tarde. Se renueva y queda la alerta.
     let mut c = fijo_90_dias();
-    c.registrar(Evento::AvisoDeNoRenovar {
+    c.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 5, 1),
     })
     .unwrap();
@@ -118,7 +118,7 @@ fn aviso_a_tiempo_y_aviso_tarde() {
 
 #[test]
 fn alerta_45_dias_antes_del_vencimiento() {
-    // Vence el 30 de mayo. El último día para avisar es el 30 de abril, y la
+    // Vence el 30 de mayo. El último día para notificar es el 30 de abril, y la
     // alerta empieza 45 días antes del vencimiento: el 15 de abril.
     let c = fijo_90_dias();
     let e = c.estado_al(fecha(2026, 4, 14));
@@ -127,7 +127,7 @@ fn alerta_45_dias_antes_del_vencimiento() {
         Some(Vencimiento::Lejos {
             vence: fecha(2026, 5, 30),
             abre: fecha(2026, 4, 15),
-            limite_aviso: fecha(2026, 4, 30)
+            limite_notificacion: fecha(2026, 4, 30)
         })
     );
     assert!(e.alertas.is_empty());
@@ -140,7 +140,7 @@ fn alerta_45_dias_antes_del_vencimiento() {
     assert_eq!(e.alertas.len(), 1);
     let texto = &e.alertas[0].texto;
     assert!(
-        texto.contains("avisar a más tardar el 30-abr-2026 (faltan 15 días)"),
+        texto.contains("notificar a más tardar el 30-abr-2026 (faltan 15 días)"),
         "{texto}"
     );
     assert!(
@@ -157,16 +157,16 @@ fn alerta_45_dias_antes_del_vencimiento() {
     let e = c.estado_al(fecha(2026, 5, 1));
     assert!(matches!(e.vencimiento, Some(Vencimiento::Tarde { .. })));
 
-    // Pasado el último día sin aviso: ya se va a renovar.
+    // Pasado el último día sin notificación: ya se va a renovar.
     let e = c.estado_al(fecha(2026, 5, 5));
     assert!(matches!(e.vencimiento, Some(Vencimiento::Tarde { .. })));
     assert!(e.alertas[0]
         .texto
-        .contains("ya pasó el último día para avisar (30-abr-2026)"));
+        .contains("ya pasó el último día para notificar (30-abr-2026)"));
 
-    // Con el aviso dado, la alerta desaparece.
+    // Con la notificación hecha, la alerta desaparece.
     let mut c = fijo_90_dias();
-    c.registrar(Evento::AvisoDeNoRenovar {
+    c.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 4, 20),
     })
     .unwrap();
@@ -174,7 +174,7 @@ fn alerta_45_dias_antes_del_vencimiento() {
     assert!(e.alertas.is_empty());
     assert_eq!(
         e.vencimiento,
-        Some(Vencimiento::Avisado {
+        Some(Vencimiento::Notificado {
             vence: fecha(2026, 5, 30)
         })
     );
@@ -183,7 +183,7 @@ fn alerta_45_dias_antes_del_vencimiento() {
 #[test]
 fn anticipacion_de_la_empresa() {
     // Una empresa que quiere decidir con 60 días.
-    let c = fijo_90_dias().con_anticipacion_de_aviso(60);
+    let c = fijo_90_dias().con_anticipacion_de_notificacion(60);
     assert!(c.estado_al(fecha(2026, 3, 30)).alertas.is_empty());
     assert_eq!(c.estado_al(fecha(2026, 3, 31)).alertas.len(), 1);
 }
@@ -203,7 +203,7 @@ fn alerta_en_el_ultimo_periodo_antes_del_tope() {
 }
 
 #[test]
-fn terminar_por_vencimiento_sin_aviso_es_despido() {
+fn terminar_por_vencimiento_sin_notificacion_es_despido() {
     let mut c = fijo_90_dias();
     c.registrar(Evento::Terminacion {
         fecha: fecha(2026, 5, 30),
@@ -289,9 +289,9 @@ fn el_orden_de_los_hechos() {
             salario: pesos(2_000_000)
         })
         .is_err());
-    // El aviso de no renovar es del término fijo.
+    // La notificación de no renovación es del término fijo.
     assert!(c
-        .registrar(Evento::AvisoDeNoRenovar {
+        .registrar(Evento::NotificacionDeNoRenovacion {
             fecha: fecha(2026, 4, 1)
         })
         .is_err());

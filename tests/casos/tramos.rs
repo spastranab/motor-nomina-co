@@ -126,9 +126,9 @@ fn solo_los_dias_en_que_rige_el_contrato() {
     assert_eq!((t[0].hasta.dia(), t[0].dias), (12, 12));
     assert!(c.tramos(Quincena::segunda(2026, 9), vig()).unwrap().is_empty());
 
-    // Un fijo que venció con aviso a tiempo no tiene días después del vencimiento.
+    // Un fijo que venció con notificación a tiempo no tiene días después del vencimiento.
     let mut c = Contrato::termino_fijo(fecha(2026, 3, 1), Duracion::dias(90)).con_salario(pesos(2_000_000));
-    c.registrar(Evento::AvisoDeNoRenovar {
+    c.registrar(Evento::NotificacionDeNoRenovacion {
         fecha: fecha(2026, 4, 20),
     })
     .unwrap();
