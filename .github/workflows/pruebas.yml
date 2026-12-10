@@ -1,0 +1,42 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  pruebas:
+    name: Formato, revisión y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Formato
+        run: cargo fmt --check
+      - name: Revisión
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Pruebas
+        run: cargo test
+      - name: Ejemplos
+        run: |
+          cargo run --example contrato_y_quincena
+          cargo run --example vencimientos
+          cargo run --example terminaciones
+
+  version-minima:
+    name: Rust 1.70
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.70
+      - name: Compila con la versión mínima
+        run: cargo check --all-targets

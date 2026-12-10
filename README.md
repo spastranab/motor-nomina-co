@@ -1,5 +1,7 @@
 # motor-nomina-co
 
+[![Pruebas](https://github.com/spastranab/motor-nomina-co/actions/workflows/pruebas.yml/badge.svg)](https://github.com/spastranab/motor-nomina-co/actions/workflows/pruebas.yml)
+
 Librería en Rust para el cálculo de nómina colombiana. Modela el contrato laboral como una secuencia cronológica de eventos (condiciones iniciales y novedades posteriores) y determina su estado jurídico en cualquier fecha, sus prórrogas y los subperiodos de liquidación dentro de cada ciclo de pago, vinculando cada parámetro a su sustento normativo.
 
 ## Cómo funciona
