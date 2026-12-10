@@ -3,5 +3,6 @@
 //! reales, porque son públicos.
 
 mod calendario;
+mod contrato;
 mod festivos;
 mod vigencias;
