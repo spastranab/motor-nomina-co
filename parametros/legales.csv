@@ -1,0 +1,31 @@
+# Valores legales con su fecha de vigencia.
+#
+# Cada valor rige desde su fecha hasta que otro del mismo concepto lo
+# reemplaza. Cada línea cita la norma que lo fija.
+#
+# La primera línea de cada concepto empieza el 2023-01-01, el inicio de estos
+# datos; la norma que la respalda puede regir desde antes.
+#
+# Unidades: pesos (salario_minimo, auxilio_transporte), horas a la semana
+# (jornada_semanal), porcentaje (recargo_dominical) y hora del día (inicio_noche).
+#
+# concepto,desde,valor,fuente
+salario_minimo,2023-01-01,1160000,Decreto 2613 de 2022
+salario_minimo,2024-01-01,1300000,Decreto 2292 de 2023
+salario_minimo,2025-01-01,1423500,Decreto 1572 de 2024
+salario_minimo,2026-01-01,1750905,Decreto 1469 de 2025; valor mantenido por el Decreto 0159 de 2026
+auxilio_transporte,2023-01-01,140606,Decreto 2614 de 2022
+auxilio_transporte,2024-01-01,162000,Decreto 2293 de 2023
+auxilio_transporte,2025-01-01,200000,Decreto 1573 de 2024
+auxilio_transporte,2026-01-01,249095,Decreto 1470 de 2025
+jornada_semanal,2023-01-01,48,CST art. 161 antes de la reducción de la Ley 2101 de 2021
+jornada_semanal,2023-07-15,47,Ley 2101 de 2021 art. 3: dos años después de su vigencia (15-jul-2021)
+jornada_semanal,2024-07-15,46,Ley 2101 de 2021 art. 3: tres años después de su vigencia
+jornada_semanal,2025-07-15,44,Ley 2101 de 2021 art. 3: dos horas menos desde el cuarto año
+jornada_semanal,2026-07-15,42,Ley 2101 de 2021 art. 3; CST art. 161 modificado por la Ley 2466 de 2025 art. 11
+recargo_dominical,2023-01-01,75,CST art. 179 modificado por la Ley 789 de 2002 art. 26
+recargo_dominical,2025-07-01,80,Ley 2466 de 2025 art. 14: CST art. 179 parágrafo transitorio
+recargo_dominical,2026-07-01,90,Ley 2466 de 2025 art. 14: CST art. 179 parágrafo transitorio
+recargo_dominical,2027-07-01,100,Ley 2466 de 2025 art. 14: CST art. 179
+inicio_noche,2023-01-01,21:00,CST art. 160 modificado por la Ley 1846 de 2017
+inicio_noche,2025-12-25,19:00,Ley 2466 de 2025 art. 10: CST art. 160; rige seis meses después de la sanción (25-jun-2025)
