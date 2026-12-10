@@ -4,6 +4,7 @@ pub mod calendario;
 mod dinero;
 mod error;
 mod fecha;
+pub mod festivos;
 
 pub use dinero::Pesos;
 pub use error::Error;
