@@ -1,6 +1,6 @@
 //! El ejemplo del README: un término fijo con un otrosí.
 //!
-//! cargo run --example dia1
+//! cargo run --example contrato_y_quincena
 
 use motor_nomina_co::prelude::*;
 

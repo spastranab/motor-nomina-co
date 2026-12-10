@@ -213,7 +213,9 @@ impl fmt::Display for Estado {
                 writeln!(f, "{v}")?;
             }
         }
-        if let (Modalidad::TerminoFijo, Some(tope)) = (self.modalidad, self.tope) {
+        if let (Situacion::Vigente, Modalidad::TerminoFijo, Some(tope)) =
+            (self.situacion, self.modalidad, self.tope)
+        {
             writeln!(f, "Puede durar hasta el {} (tope de 4 años).", tope.corta())?;
         }
         for r in &self.razones {

@@ -65,7 +65,12 @@ Quincena del 1-jul-2026 al 15-jul-2026:
     por qué empieza: jornada máxima semanal: 42 h (Ley 2101 de 2021 art. 3; CST art. 161 modificado por la Ley 2466 de 2025 art. 11)
 ```
 
-El ejemplo completo se encuentra en [`examples/dia1.rs`](examples/dia1.rs) y se ejecuta con `cargo run --example dia1`.
+El ejemplo completo se encuentra en [`examples/contrato_y_quincena.rs`](examples/contrato_y_quincena.rs) y se ejecuta con `cargo run --example contrato_y_quincena`.
+
+| Más ejemplos | Qué muestra |
+|---|---|
+| [`examples/vencimientos.rs`](examples/vencimientos.rs) | Varios contratos en una fecha: cuáles hay que decidir y hasta cuándo se puede avisar |
+| [`examples/terminaciones.rs`](examples/terminaciones.rs) | Un término fijo que no se renueva y una renuncia a mitad de quincena |
 
 ## Cada regla con su norma
 
