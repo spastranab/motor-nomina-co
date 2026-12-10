@@ -1,0 +1,12 @@
+[package]
+name = "motor-nomina-co"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Motor de nómina colombiana: el contrato como línea de tiempo, con la norma de cada regla."
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["nomina", "colombia", "payroll", "contrato", "laboral"]
+categories = ["finance"]
+
+[dependencies]
