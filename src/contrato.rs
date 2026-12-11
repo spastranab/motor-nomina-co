@@ -123,12 +123,19 @@ pub enum Evento {
     /// El contrato se firmó pero nunca empezó: no hubo servicio y no hay
     /// nada que pagar.
     Anulacion,
+    /// Desde esta fecha el empleador lleva a la persona gratis al trabajo: no
+    /// hay auxilio de transporte mientras lo haga (Ley 15 de 1959, art. 4).
+    TransporteDelEmpleador { desde: Fecha },
+    /// Desde esta fecha el empleador deja de dar el transporte.
+    FinTransporteDelEmpleador { desde: Fecha },
 }
 
 impl Evento {
     fn fecha(&self) -> Option<Fecha> {
         match self {
-            Evento::Otrosi { desde, .. } => Some(*desde),
+            Evento::Otrosi { desde, .. }
+            | Evento::TransporteDelEmpleador { desde }
+            | Evento::FinTransporteDelEmpleador { desde } => Some(*desde),
             Evento::NotificacionDeNoRenovacion { fecha }
             | Evento::FinDeLaObra { fecha }
             | Evento::Terminacion { fecha, .. } => Some(*fecha),
@@ -457,9 +464,59 @@ impl Contrato {
             }
             _ => {}
         }
+        let antes = self.eventos.clone();
         self.eventos.push(evento);
         self.eventos.sort_by_key(|e| e.fecha());
+        if let Err(m) = self.revisar_transporte() {
+            self.eventos = antes;
+            return invalido(m);
+        }
         Ok(())
+    }
+
+    /// El transporte del empleador empieza y termina por turnos.
+    fn revisar_transporte(&self) -> Result<(), String> {
+        let mut desde_cuando: Option<Fecha> = None;
+        for e in &self.eventos {
+            match (e, desde_cuando) {
+                (Evento::TransporteDelEmpleador { desde }, None) => desde_cuando = Some(*desde),
+                (Evento::TransporteDelEmpleador { desde }, Some(antes)) => {
+                    return Err(format!(
+                        "el {desde} el empleador ya daba el transporte, desde el {antes}"
+                    ))
+                }
+                (Evento::FinTransporteDelEmpleador { .. }, Some(_)) => desde_cuando = None,
+                (Evento::FinTransporteDelEmpleador { desde }, None) => {
+                    return Err(format!(
+                        "el {desde} el empleador no estaba dando el transporte: no hay qué terminar"
+                    ))
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Si el empleador da el transporte ese día.
+    pub(crate) fn transporte_del_empleador(&self, dia: Fecha) -> bool {
+        self.eventos
+            .iter()
+            .filter_map(|e| match e {
+                Evento::TransporteDelEmpleador { desde } if *desde <= dia => Some(true),
+                Evento::FinTransporteDelEmpleador { desde } if *desde <= dia => Some(false),
+                _ => None,
+            })
+            .next_back()
+            .unwrap_or(false)
+    }
+
+    /// Fechas en que el empleador empieza (`true`) o deja (`false`) de dar el transporte.
+    pub(crate) fn cambios_de_transporte(&self) -> impl Iterator<Item = (Fecha, bool)> + '_ {
+        self.eventos.iter().filter_map(|e| match e {
+            Evento::TransporteDelEmpleador { desde } => Some((*desde, true)),
+            Evento::FinTransporteDelEmpleador { desde } => Some((*desde, false)),
+            _ => None,
+        })
     }
 
     /// Salario pactado vigente ese día, antes de resolver el mínimo.

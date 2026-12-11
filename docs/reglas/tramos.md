@@ -4,9 +4,10 @@ Un tramo es un pedazo del periodo en el que nada cambia: el mismo salario y los 
 
 - hay un otrosí;
 - cambia un valor legal (salario mínimo, auxilio, jornada, recargo dominical, inicio de la noche);
-- empieza o termina el contrato.
+- empieza o termina el contrato;
+- el empleador empieza o deja de dar el transporte (ver [auxilio de transporte](auxilio-transporte.md)).
 
-Cada tramo trae sus días comerciales, su salario, los valores legales con su norma, los domingos y festivos, y por qué empieza.
+Cada tramo trae sus días comerciales, su salario, los valores legales con su norma, los domingos y festivos, si el empleador da el transporte, y por qué empieza.
 
 ## Por qué
 

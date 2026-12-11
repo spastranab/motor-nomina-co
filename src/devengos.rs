@@ -12,6 +12,7 @@ use crate::{Contrato, Error, Fecha, Periodo, Pesos, Tramo, Vigencias};
 const MES_DE_30: &str = "mes de 30 días; Resolución 2388 de 2016 (PILA)";
 const DIAS_TRABAJADOS: &str = "Ley 15 de 1959, art. 2, parágrafo";
 const INTEGRAL: &str = "CST art. 132, numeral 2";
+const TRANSPORTE_DEL_EMPLEADOR: &str = "Ley 15 de 1959, art. 4";
 
 /// Cómo se redondea cada línea. La ley no fija redondeo para el sueldo ni
 /// para el auxilio de transporte: lo decide quien usa la librería, y no hay
@@ -103,7 +104,7 @@ impl Contrato {
     ///
     /// Sueldo de cada tramo = salario mensual ÷ 30 × días comerciales.
     /// Auxilio de transporte = valor del año ÷ 30 × días, si el salario es de
-    /// hasta 2 mínimos y no es integral. Todos los días del tramo cuentan como
+    /// hasta 2 mínimos, no es integral y el empleador no da el transporte. Todos los días del tramo cuentan como
     /// trabajados: las ausencias todavía no están.
     pub fn devengos(
         &self,
@@ -160,6 +161,12 @@ impl Contrato {
             return Some((
                 "el salario integral ya compensa los subsidios".to_string(),
                 INTEGRAL.to_string(),
+            ));
+        }
+        if t.transporte_del_empleador {
+            return Some((
+                "el empleador da el transporte".to_string(),
+                TRANSPORTE_DEL_EMPLEADOR.to_string(),
             ));
         }
         let tope = t.salario_minimo.valor.veces(2);

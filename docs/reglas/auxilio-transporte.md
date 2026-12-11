@@ -10,6 +10,7 @@ El auxilio de transporte es un pago mensual del empleador para cubrir parte del 
 | **Valor del auxilio de transporte en 2026.** $249.095 al mes. Cada tramo lleva $249.095 ÷ 30 × sus días comerciales. | Una quincena completa: $124.547,50. | Decreto 1470 de 2025, art. 1 |
 | **Solo por días trabajados.** Los días que la persona no trabaja no llevan auxilio. | Retiro el 20 de mayo: del 16 al 20 son 5 días, $41.515,83. | Ley 15 de 1959, art. 2, parágrafo |
 | **Con salario integral no hay auxilio de transporte.** El salario integral ya compensa los subsidios. | 13 salarios mínimos: sin auxilio. | CST art. 132, numeral 2 |
+| **Si el empleador da el transporte, no hay auxilio de transporte.** Mientras la empresa lleve a la persona gratis al trabajo, no se paga el auxilio. | Transporte de la empresa desde el 1 de agosto: sin auxilio desde ese día. | Ley 15 de 1959, art. 4 |
 
 El valor de cada año está en `parametros/legales.csv` con su decreto (ver [valores legales](valores-legales.md)). El tope se compara con el salario mínimo del mismo tramo, así que sube cada enero con el mínimo nuevo: $3.000.000 pasaba de 2 mínimos en 2025 ($2.847.000), pero no en 2026.
 
@@ -21,6 +22,17 @@ Cada tramo se revisa con su propio salario. Con $3.400.000 hasta el 9 de agosto 
 |---|---|---|---|
 | 1 al 9 | 9 | $3.400.000 | $74.728,50 |
 | 10 al 15 | 6 | $3.600.000 | Sin auxilio: pasa de 2 salarios mínimos |
+
+## Cuando el empleador da el transporte
+
+Se registra en la historia del contrato con su fecha, porque puede empezar y terminar en cualquier momento:
+
+```rust
+contrato.registrar(Evento::TransporteDelEmpleador { desde: fecha(2026, 8, 1) })?;
+contrato.registrar(Evento::FinTransporteDelEmpleador { desde: fecha(2026, 9, 11) })?;
+```
+
+Cada fecha parte el periodo en [tramos](tramos.md). En la primera quincena de septiembre de 2026, con salario de $2.000.000, del 1 al 10 no hay auxilio y del 11 al 15 sí: 5 días, $41.515,83. El transporte empieza y termina por turnos: no se puede terminar uno que no ha empezado ni empezar otro sin terminar el anterior.
 
 ## Ejemplo: primera quincena de julio de 2026
 

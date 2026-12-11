@@ -147,3 +147,65 @@ fn al_peso_cada_linea_del_auxilio_se_redondea() {
     // $74.729 + $41.516 + $8.303.
     assert_eq!(d.total(Concepto::AuxilioTransporte), pesos(124_548));
 }
+
+#[test]
+fn si_el_empleador_da_el_transporte_no_hay_auxilio() {
+    let mut c = con_salario(2_000_000);
+    c.registrar(Evento::TransporteDelEmpleador {
+        desde: fecha(2026, 8, 1),
+    })
+    .unwrap();
+    let d = devengos(&c, Quincena::primera(2026, 8));
+    assert_eq!(d.total(Concepto::Sueldo), pesos(1_000_000));
+    assert_eq!(d.total(Concepto::AuxilioTransporte), Pesos::CERO);
+    assert_eq!(d.sin_auxilio[0].motivo, "el empleador da el transporte");
+    assert_eq!(d.sin_auxilio[0].norma, "Ley 15 de 1959, art. 4");
+    // Antes de agosto sí había auxilio.
+    assert_eq!(auxilio(&c, Quincena::segunda(2026, 7)), centavos(12_454_750));
+}
+
+#[test]
+fn el_transporte_del_empleador_parte_la_quincena() {
+    // Lo da desde el 1 de agosto y deja de darlo el 11 de septiembre.
+    let mut c = con_salario(2_000_000);
+    c.registrar(Evento::TransporteDelEmpleador {
+        desde: fecha(2026, 8, 1),
+    })
+    .unwrap();
+    c.registrar(Evento::FinTransporteDelEmpleador {
+        desde: fecha(2026, 9, 11),
+    })
+    .unwrap();
+    let d = devengos(&c, Quincena::primera(2026, 9));
+    assert_eq!(d.tramos.len(), 2);
+    assert_eq!(d.tramos[1].causas, ["el empleador deja de dar el transporte"]);
+    // Sin auxilio del 1 al 10; con auxilio del 11 al 15: 5 días.
+    assert_eq!(d.sin_auxilio.len(), 1);
+    assert_eq!(d.sin_auxilio[0].hasta, fecha(2026, 9, 10));
+    assert_eq!(d.total(Concepto::AuxilioTransporte), centavos(4_151_583));
+    assert_eq!(d.total(Concepto::Sueldo), pesos(1_000_000));
+}
+
+#[test]
+fn el_transporte_del_empleador_empieza_y_termina_por_turnos() {
+    let mut c = con_salario(2_000_000);
+    let e = c
+        .registrar(Evento::FinTransporteDelEmpleador {
+            desde: fecha(2026, 9, 11),
+        })
+        .unwrap_err();
+    assert!(e.to_string().contains("no estaba dando el transporte"));
+
+    c.registrar(Evento::TransporteDelEmpleador {
+        desde: fecha(2026, 8, 1),
+    })
+    .unwrap();
+    let e = c
+        .registrar(Evento::TransporteDelEmpleador {
+            desde: fecha(2026, 10, 1),
+        })
+        .unwrap_err();
+    assert!(e.to_string().contains("ya daba el transporte"));
+    // El evento rechazado no queda en la historia.
+    assert_eq!(c.eventos().len(), 1);
+}

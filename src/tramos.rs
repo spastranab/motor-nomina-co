@@ -94,6 +94,8 @@ pub struct Tramo {
     pub inicio_noche: Vigente<Hora>,
     pub domingos: Vec<Fecha>,
     pub festivos: Vec<Festivo>,
+    /// Si el empleador da el transporte en el tramo.
+    pub transporte_del_empleador: bool,
     /// Por qué empieza el tramo.
     pub causas: Vec<String>,
 }
@@ -145,6 +147,11 @@ impl Contrato {
                 cortes.insert(f);
             }
         }
+        for (f, _) in self.cambios_de_transporte() {
+            if f > desde && f <= hasta {
+                cortes.insert(f);
+            }
+        }
         let cortes: Vec<Fecha> = cortes.into_iter().collect();
 
         let mut tramos = Vec::with_capacity(cortes.len());
@@ -186,6 +193,15 @@ impl Contrato {
                     causas.push(format!("otrosí: salario {s}"));
                 }
             }
+            for (f, da) in self.cambios_de_transporte() {
+                if f == inicio && i > 0 {
+                    causas.push(if da {
+                        "el empleador empieza a dar el transporte".to_string()
+                    } else {
+                        "el empleador deja de dar el transporte".to_string()
+                    });
+                }
+            }
             for c in vigencias.cambios_del_dia(inicio) {
                 causas.push(format!("{}: {} ({})", c.concepto.nombre(), c.valor, c.fuente));
             }
@@ -211,6 +227,7 @@ impl Contrato {
                 inicio_noche: vigencias.inicio_noche(inicio)?,
                 domingos,
                 festivos: festivos::entre(inicio, fin),
+                transporte_del_empleador: self.transporte_del_empleador(inicio),
                 causas,
             });
         }
