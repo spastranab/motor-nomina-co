@@ -2,6 +2,7 @@
 //! salarios y personas inventadas. Las fechas y los valores legales son los
 //! reales, porque son públicos.
 
+mod auxilio;
 mod calendario;
 mod contrato;
 mod festivos;

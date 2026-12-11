@@ -30,6 +30,7 @@ fn cada_tramo_se_paga_con_su_salario() {
     let lineas: Vec<_> = d
         .lineas
         .iter()
+        .filter(|l| l.concepto == Concepto::Sueldo)
         .map(|l| (l.desde.dia(), l.hasta.dia(), l.dias, l.base, l.valor))
         .collect();
     assert_eq!(
@@ -44,6 +45,7 @@ fn cada_tramo_se_paga_con_su_salario() {
     assert!(d
         .lineas
         .iter()
+        .filter(|l| l.concepto == Concepto::Sueldo)
         .all(|l| l.norma.contains("Resolución 2388 de 2016")));
 }
 
@@ -95,8 +97,13 @@ fn quien_entra_el_31_no_suma_dias_ese_mes() {
     let d = c
         .devengos(Quincena::segunda(2026, 3), vig(), Redondeo::SinRedondeo)
         .unwrap();
-    assert_eq!(d.lineas.len(), 1);
-    assert_eq!(d.lineas[0].dias, 0);
+    let sueldo: Vec<_> = d
+        .lineas
+        .iter()
+        .filter(|l| l.concepto == Concepto::Sueldo)
+        .collect();
+    assert_eq!(sueldo.len(), 1);
+    assert_eq!(sueldo[0].dias, 0);
     assert_eq!(d.total(Concepto::Sueldo), Pesos::CERO);
 }
 

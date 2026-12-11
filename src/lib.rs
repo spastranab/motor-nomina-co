@@ -48,7 +48,7 @@ pub use contrato::{
     vigencia_ley_2466, Contrato, Duracion, Estado, Evento, Modalidad, MotivoRetiro, Razon, Salario,
     Situacion, Vencimiento, ANTICIPACION_NOTIFICACION,
 };
-pub use devengos::{Concepto, Devengos, Linea, Redondeo};
+pub use devengos::{Concepto, Devengos, Linea, Redondeo, SinAuxilio};
 pub use dinero::Pesos;
 pub use error::Error;
 pub use fecha::{fecha, DiaSemana, Fecha};
