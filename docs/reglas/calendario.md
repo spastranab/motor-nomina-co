@@ -18,6 +18,7 @@ Lo que empieza un 31 cuenta desde el día siguiente. Si un plazo termina en la c
 - **Año de 360 días.** El Código Sustantivo del Trabajo proporciona las prestaciones sobre el año: cesantías de «un mes de salario por cada año de servicios y proporcionalmente por fracción de año» (art. 249) y prima de 30 días de salario por año (art. 306). La liquidación se hace con años de 360 días, que es lo mismo que 12 meses de 30.
 - **Mes de 30 días.** El salario mensual se proporciona por días sobre 30. Es la convención de la nómina colombiana, no una norma con número; por eso está aquí escrita y probada.
 - **El 31 trabajado.** El 31 no suma días de salario, pero si se trabaja de noche o en festivo su recargo sí se paga. Eso llega con los recargos.
+- **El 31 en una incapacidad.** El certificado de incapacidad cuenta días calendario, así que el 31 puede ser un día incapacitado. Cómo se paga se decide con las ausencias.
 
 ## Ejemplos
 
