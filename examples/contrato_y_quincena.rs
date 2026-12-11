@@ -43,5 +43,36 @@ fn main() -> Result<(), Error> {
             println!("    domingo {}", d.corta());
         }
     }
+
+    // ¿Cuánto se gana en la quincena? El redondeo lo elige quien usa la librería.
+    let devengos = contrato.devengos(quincena, Vigencias::oficiales(), Redondeo::SinRedondeo)?;
+    println!();
+    println!("Sueldo y auxilio de transporte:");
+    for l in &devengos.lineas {
+        println!(
+            "- {} del {} al {}: {} ÷ 30 × {} = {} ({})",
+            l.concepto,
+            l.desde.corta(),
+            l.hasta.corta(),
+            l.base,
+            l.dias,
+            l.valor,
+            l.norma
+        );
+    }
+    for s in &devengos.sin_auxilio {
+        println!(
+            "- sin auxilio de transporte del {} al {}: {} ({})",
+            s.desde.corta(),
+            s.hasta.corta(),
+            s.motivo,
+            s.norma
+        );
+    }
+    println!(
+        "Total: sueldo {}, auxilio de transporte {}",
+        devengos.total(Concepto::Sueldo),
+        devengos.total(Concepto::AuxilioTransporte)
+    );
     Ok(())
 }

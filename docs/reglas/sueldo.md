@@ -4,6 +4,11 @@ El sueldo de un periodo se calcula tramo por tramo: cada tramo se paga con el sa
 
 ## La regla
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagramas/sueldo-y-auxilio-oscuro.svg">
+  <img src="../diagramas/sueldo-y-auxilio.svg" alt="Sueldo y auxilio de transporte de cada tramo: el sueldo siempre; el auxilio solo sin salario integral, con salario de hasta 2 mínimos y sin transporte del empleador.">
+</picture>
+
 **Sueldo del tramo = salario mensual ÷ 30 × días comerciales del tramo.**
 
 Los días comerciales salen del [calendario](calendario.md): meses de 30 días, el 31 pesa 0 y febrero se completa a 30. Por eso una quincena completa siempre vale 15 días, tenga el mes 28, 30 o 31.

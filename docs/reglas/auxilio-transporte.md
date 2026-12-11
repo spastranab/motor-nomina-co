@@ -4,6 +4,11 @@ El auxilio de transporte es un pago mensual del empleador para cubrir parte del 
 
 ## Las reglas
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagramas/sueldo-y-auxilio-oscuro.svg">
+  <img src="../diagramas/sueldo-y-auxilio.svg" alt="Sueldo y auxilio de transporte de cada tramo: el sueldo siempre; el auxilio solo sin salario integral, con salario de hasta 2 mínimos y sin transporte del empleador.">
+</picture>
+
 | Regla | Ejemplo con valores de 2026 | Norma |
 |---|---|---|
 | **Quién tiene derecho: tope de 2 salarios mínimos.** Se paga si el salario mensual es de hasta 2 mínimos, incluido el valor exacto. | Con $3.501.810 hay auxilio; con $3.501.811, no. | Decreto 1470 de 2025, art. 1: «devengan hasta dos (2) veces el Salario Mínimo Legal Mensual Vigente» |
