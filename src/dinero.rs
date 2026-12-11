@@ -38,6 +38,11 @@ impl Pesos {
         Pesos(q as i64)
     }
 
+    /// Al peso más cercano; la mitad hacia arriba.
+    pub fn al_peso(self) -> Pesos {
+        self.proporcion(1, 100).veces(100)
+    }
+
     /// Multiplica por un entero.
     pub const fn veces(self, n: i64) -> Pesos {
         Pesos(self.0 * n)
@@ -98,6 +103,13 @@ mod pruebas {
         assert_eq!(Pesos::desde_centavos(87_545_250).to_string(), "$875.452,50");
         assert_eq!(Pesos::new(0).to_string(), "$0");
         assert_eq!(Pesos::new(-1_000).to_string(), "-$1.000");
+    }
+
+    #[test]
+    fn al_peso_redondea_mitad_hacia_arriba() {
+        assert_eq!(Pesos::desde_centavos(7_472_850).al_peso(), Pesos::new(74_729));
+        assert_eq!(Pesos::desde_centavos(4_151_583).al_peso(), Pesos::new(41_516));
+        assert_eq!(Pesos::desde_centavos(830_317).al_peso(), Pesos::new(8_303));
     }
 
     #[test]

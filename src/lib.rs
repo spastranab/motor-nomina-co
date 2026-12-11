@@ -36,6 +36,7 @@
 
 pub mod calendario;
 mod contrato;
+mod devengos;
 mod dinero;
 mod error;
 mod fecha;
@@ -47,6 +48,7 @@ pub use contrato::{
     vigencia_ley_2466, Contrato, Duracion, Estado, Evento, Modalidad, MotivoRetiro, Razon, Salario,
     Situacion, Vencimiento, ANTICIPACION_NOTIFICACION,
 };
+pub use devengos::{Concepto, Devengos, Linea, Redondeo};
 pub use dinero::Pesos;
 pub use error::Error;
 pub use fecha::{fecha, DiaSemana, Fecha};
@@ -61,7 +63,7 @@ pub const fn pesos(valor: i64) -> Pesos {
 /// Lo necesario para usar la librería con un solo `use`.
 pub mod prelude {
     pub use crate::{
-        fecha, pesos, Contrato, Duracion, Error, Estado, Evento, Fecha, Modalidad, MotivoRetiro, Periodo,
-        Pesos, Quincena, Situacion, Tramo, Vencimiento, Vigencias,
+        fecha, pesos, Concepto, Contrato, Devengos, Duracion, Error, Estado, Evento, Fecha, Modalidad,
+        MotivoRetiro, Periodo, Pesos, Quincena, Redondeo, Situacion, Tramo, Vencimiento, Vigencias,
     };
 }
