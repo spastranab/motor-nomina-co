@@ -8,10 +8,10 @@ Librería en Rust para el cálculo de nómina colombiana. Modela el contrato lab
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/flujo-oscuro.svg">
-  <img src="docs/diagramas/flujo.svg" alt="Cómo funciona: los hechos con fecha forman la historia del contrato; de ella salen el estado en cada fecha y los tramos de cada periodo.">
+  <img src="docs/diagramas/flujo.svg" alt="Cómo funciona: los hechos con fecha forman la historia del contrato; de ella salen el estado en cada fecha, los tramos de cada periodo y el sueldo y el auxilio de transporte de cada tramo.">
 </picture>
 
-La aplicación cliente aporta los eventos contractuales fechados; a partir de ellos, el motor deriva el estado vigente y la partición en tramos de liquidación. Los nodos en línea punteada corresponden a los módulos de cálculo en desarrollo (sueldo, recargos, aportes, prestaciones y liquidación final).
+La aplicación cliente aporta los eventos contractuales fechados; a partir de ellos, el motor deriva el estado vigente y la partición en tramos de liquidación. Los nodos en línea punteada corresponden a los módulos de cálculo en desarrollo (recargos, ausencias, aportes, prestaciones y liquidación final).
 
 ## Qué hace hoy
 
@@ -22,8 +22,9 @@ La aplicación cliente aporta los eventos contractuales fechados; a partir de el
 | Valores legales por fecha | Salario mínimo, auxilio de transporte, jornada máxima, recargo dominical e inicio de jornada nocturna, indexados por vigencia y norma | [valores legales](docs/reglas/valores-legales.md) |
 | Historia contractual | Contratos a término indefinido, término fijo (prórroga automática y límite de 4 años según Ley 2466 de 2025) y obra o labor; otrosíes, notificaciones de no renovación con alerta desde 45 días antes del vencimiento, terminación y anulación | [término fijo](docs/reglas/termino-fijo.md), [obra o labor](docs/reglas/obra-o-labor.md) |
 | Tramos de liquidación | Partición de un periodo de pago ante variaciones salariales o cambios de vigencia normativa | [tramos](docs/reglas/tramos.md) |
+| Sueldo y auxilio de transporte | Sueldo de cada tramo (salario ÷ 30 × días comerciales) y auxilio de transporte proporcional a sus días, con tope de 2 salarios mínimos y sin auxilio con salario integral o transporte del empleador; redondeo al centavo o al peso, a elección de quien usa la librería | [sueldo](docs/reglas/sueldo.md), [auxilio de transporte](docs/reglas/auxilio-transporte.md) |
 
-Hoja de ruta de los siguientes módulos, en orden de implementación: devengos básicos y auxilio de transporte, recargos y horas extra, ausentismo, bases de cotización y aportes, prestaciones sociales, liquidación definitiva y retención en la fuente.
+Hoja de ruta de los siguientes módulos, en orden de implementación: recargos y horas extra, ausentismo, bases de cotización y aportes, prestaciones sociales, liquidación definitiva y retención en la fuente.
 
 ## Uso
 
@@ -45,6 +46,9 @@ println!("{}", contrato.estado_al(fecha(2026, 7, 20)));
 
 // ¿Qué cambia dentro de esta quincena?
 let tramos = contrato.tramos(Quincena::primera(2026, 7), Vigencias::oficiales())?;
+
+// ¿Cuánto se gana en la quincena? El redondeo lo elige quien usa la librería.
+let devengos = contrato.devengos(Quincena::primera(2026, 7), Vigencias::oficiales(), Redondeo::SinRedondeo)?;
 ```
 
 ```text
@@ -65,6 +69,15 @@ Quincena del 1-jul-2026 al 15-jul-2026:
     domingo 12-jul-2026
 - del 15-jul-2026 al 15-jul-2026 (1 día): salario $2.400.000, hora ÷ 210 (42 h), dominical 90 %, noche desde 19:00
     por qué empieza: jornada máxima semanal: 42 h (Ley 2101 de 2021 art. 3; CST art. 161 modificado por la Ley 2466 de 2025 art. 11)
+
+Sueldo y auxilio de transporte:
+- sueldo del 1-jul-2026 al 9-jul-2026: $2.000.000 ÷ 30 × 9 = $600.000 (mes de 30 días; Resolución 2388 de 2016 (PILA))
+- auxilio de transporte del 1-jul-2026 al 9-jul-2026: $249.095 ÷ 30 × 9 = $74.728,50 (Decreto 1470 de 2025; solo días trabajados: Ley 15 de 1959, art. 2, parágrafo)
+- sueldo del 10-jul-2026 al 14-jul-2026: $2.400.000 ÷ 30 × 5 = $400.000 (mes de 30 días; Resolución 2388 de 2016 (PILA))
+- auxilio de transporte del 10-jul-2026 al 14-jul-2026: $249.095 ÷ 30 × 5 = $41.515,83 (Decreto 1470 de 2025; solo días trabajados: Ley 15 de 1959, art. 2, parágrafo)
+- sueldo del 15-jul-2026 al 15-jul-2026: $2.400.000 ÷ 30 × 1 = $80.000 (mes de 30 días; Resolución 2388 de 2016 (PILA))
+- auxilio de transporte del 15-jul-2026 al 15-jul-2026: $249.095 ÷ 30 × 1 = $8.303,17 (Decreto 1470 de 2025; solo días trabajados: Ley 15 de 1959, art. 2, parágrafo)
+Total: sueldo $1.080.000, auxilio de transporte $124.547,50
 ```
 
 El ejemplo completo se encuentra en [`examples/contrato_y_quincena.rs`](examples/contrato_y_quincena.rs) y se ejecuta con `cargo run --example contrato_y_quincena`.
