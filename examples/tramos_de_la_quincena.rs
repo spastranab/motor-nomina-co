@@ -1,20 +1,17 @@
-//! El ejemplo del README: un término fijo con un otrosí.
+//! 2. Los tramos de la quincena: qué cambia dentro de un periodo de pago.
 //!
-//! cargo run --example contrato_y_quincena
+//! cargo run --example tramos_de_la_quincena
 
 use motor_nomina_co::prelude::*;
 
 fn main() -> Result<(), Error> {
-    // Término fijo de 90 días con un otrosí.
+    // El mismo contrato: $2.000.000 y un otrosí a $2.400.000 desde el 10 de julio.
     let mut contrato =
         Contrato::termino_fijo(fecha(2026, 3, 1), Duracion::dias(90)).con_salario(pesos(2_000_000));
     contrato.registrar(Evento::Otrosi {
         desde: fecha(2026, 7, 10),
         salario: pesos(2_400_000),
     })?;
-
-    // ¿Cómo está el contrato hoy?
-    println!("{}", contrato.estado_al(fecha(2026, 7, 20)));
 
     // ¿Qué cambia dentro de esta quincena?
     let quincena = Quincena::primera(2026, 7);
@@ -43,36 +40,5 @@ fn main() -> Result<(), Error> {
             println!("    domingo {}", d.corta());
         }
     }
-
-    // ¿Cuánto se gana en la quincena? El redondeo lo elige quien usa la librería.
-    let devengos = contrato.devengos(quincena, Vigencias::oficiales(), Redondeo::SinRedondeo)?;
-    println!();
-    println!("Sueldo y auxilio de transporte:");
-    for l in &devengos.lineas {
-        println!(
-            "- {} del {} al {}: {} ÷ 30 × {} = {} ({})",
-            l.concepto,
-            l.desde.corta(),
-            l.hasta.corta(),
-            l.base,
-            l.dias,
-            l.valor,
-            l.norma
-        );
-    }
-    for s in &devengos.sin_auxilio {
-        println!(
-            "- sin auxilio de transporte del {} al {}: {} ({})",
-            s.desde.corta(),
-            s.hasta.corta(),
-            s.motivo,
-            s.norma
-        );
-    }
-    println!(
-        "Total: sueldo {}, auxilio de transporte {}",
-        devengos.total(Concepto::Sueldo),
-        devengos.total(Concepto::AuxilioTransporte)
-    );
     Ok(())
 }

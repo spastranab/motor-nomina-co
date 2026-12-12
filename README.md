@@ -26,12 +26,25 @@ La aplicación cliente aporta los eventos contractuales fechados; a partir de el
 
 Hoja de ruta de los siguientes módulos, en orden de implementación: recargos y horas extra, ausentismo, bases de cotización y aportes, prestaciones sociales, liquidación definitiva y retención en la fuente.
 
-## Uso
+## Instalación
 
 ```toml
 [dependencies]
 motor-nomina-co = { git = "https://github.com/spastranab/motor-nomina-co" }
 ```
+
+## Guía paso a paso
+
+Cada sección es un módulo del motor, en el orden en que trabaja: su diagrama, un ejemplo corto y lo que imprime. Todas usan el mismo contrato, un término fijo de 90 días con un otrosí, y cada ejemplo se corre por separado con `cargo run --example <nombre>`.
+
+### 1. El contrato y su estado
+
+El contrato es una historia de hechos con fecha: lo pactado, los otrosíes, las notificaciones y la terminación. De esa historia sale su estado en cualquier fecha: si sigue vigente, si se renovó por ley, hasta cuándo se puede notificar la no renovación y hasta dónde llega el tope de 4 años.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/termino-fijo-oscuro.svg">
+  <img src="docs/diagramas/termino-fijo.svg" alt="Término fijo: en cada vencimiento sin notificación a tiempo el contrato se renueva, hasta el tope de 4 años; si la persona sigue después del tope, es indefinido desde el inicio.">
+</picture>
 
 ```rust
 use motor_nomina_co::prelude::*;
@@ -43,12 +56,6 @@ contrato.registrar(Evento::Otrosi { desde: fecha(2026, 7, 10), salario: pesos(2_
 
 // ¿Cómo está el contrato hoy?
 println!("{}", contrato.estado_al(fecha(2026, 7, 20)));
-
-// ¿Qué cambia dentro de esta quincena?
-let tramos = contrato.tramos(Quincena::primera(2026, 7), Vigencias::oficiales())?;
-
-// ¿Cuánto se gana en la quincena? El redondeo lo elige quien usa la librería.
-let devengos = contrato.devengos(Quincena::primera(2026, 7), Vigencias::oficiales(), Redondeo::SinRedondeo)?;
 ```
 
 ```text
@@ -58,7 +65,31 @@ Renovación: por decidir. La notificación de no renovación va a más tardar el
 Puede durar hasta el 28-feb-2030 (tope de 4 años).
 - prórroga 1: vencía el 30-may-2026 y ninguna parte notificó a más tardar el 30-abr-2026 que quería terminarlo, así que se renovó por un término igual hasta el 30-ago-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
 ! vence el 30-ago-2026: para no renovarlo hay que notificar a más tardar el 31-jul-2026 (faltan 11 días); si nadie notifica, se renueva por un término igual hasta el 30-nov-2026 (CST art. 46, modificado por la Ley 2466 de 2025 art. 6)
+```
 
+| Ejemplos de esta parte | Qué muestra |
+|---|---|
+| [`examples/estado_del_contrato.rs`](examples/estado_del_contrato.rs) | El estado de un término fijo con un otrosí en una fecha |
+| [`examples/vencimientos.rs`](examples/vencimientos.rs) | Varios contratos en una fecha: cuáles hay que decidir y hasta cuándo se puede notificar |
+| [`examples/terminaciones.rs`](examples/terminaciones.rs) | Un término fijo que no se renueva y una renuncia a mitad de quincena |
+
+Reglas: [término fijo](docs/reglas/termino-fijo.md), [obra o labor](docs/reglas/obra-o-labor.md).
+
+### 2. Los tramos de la quincena
+
+Un periodo de pago se parte en tramos cada vez que cambia algo: el salario por un otrosí, o un valor legal por una norma nueva. Cada tramo lleva sus días comerciales y los valores que rigen esos días.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/tramos-julio-2026-oscuro.svg">
+  <img src="docs/diagramas/tramos-julio-2026.svg" alt="Primera quincena de julio de 2026: el otrosí del 10 y la jornada de 42 horas del 15 parten la quincena en tres tramos.">
+</picture>
+
+```rust
+// ¿Qué cambia dentro de esta quincena?
+let tramos = contrato.tramos(Quincena::primera(2026, 7), Vigencias::oficiales())?;
+```
+
+```text
 Quincena del 1-jul-2026 al 15-jul-2026:
 - del 1-jul-2026 al 9-jul-2026 (9 días): salario $2.000.000, hora ÷ 220 (44 h), dominical 90 %, noche desde 19:00
     por qué empieza: inicio del periodo
@@ -69,8 +100,25 @@ Quincena del 1-jul-2026 al 15-jul-2026:
     domingo 12-jul-2026
 - del 15-jul-2026 al 15-jul-2026 (1 día): salario $2.400.000, hora ÷ 210 (42 h), dominical 90 %, noche desde 19:00
     por qué empieza: jornada máxima semanal: 42 h (Ley 2101 de 2021 art. 3; CST art. 161 modificado por la Ley 2466 de 2025 art. 11)
+```
 
-Sueldo y auxilio de transporte:
+Ejemplo: [`examples/tramos_de_la_quincena.rs`](examples/tramos_de_la_quincena.rs). Reglas: [tramos](docs/reglas/tramos.md), [calendario](docs/reglas/calendario.md), [festivos](docs/reglas/festivos.md), [valores legales](docs/reglas/valores-legales.md).
+
+### 3. Sueldo y auxilio de transporte
+
+Cada tramo se paga con su salario: salario ÷ 30 × días comerciales. El auxilio de transporte se suma por los mismos días cuando el salario no pasa de 2 mínimos, no es integral y el empleador no da el transporte. El redondeo lo elige quien usa la librería: al centavo o al peso.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagramas/sueldo-y-auxilio-oscuro.svg">
+  <img src="docs/diagramas/sueldo-y-auxilio.svg" alt="Sueldo y auxilio de transporte de cada tramo: el sueldo siempre; el auxilio solo sin salario integral, con salario de hasta 2 mínimos y sin transporte del empleador.">
+</picture>
+
+```rust
+// ¿Cuánto se gana en la quincena?
+let devengos = contrato.devengos(Quincena::primera(2026, 7), Vigencias::oficiales(), Redondeo::SinRedondeo)?;
+```
+
+```text
 - sueldo del 1-jul-2026 al 9-jul-2026: $2.000.000 ÷ 30 × 9 = $600.000 (mes de 30 días; Resolución 2388 de 2016 (PILA))
 - auxilio de transporte del 1-jul-2026 al 9-jul-2026: $249.095 ÷ 30 × 9 = $74.728,50 (Decreto 1470 de 2025; solo días trabajados: Ley 15 de 1959, art. 2, parágrafo)
 - sueldo del 10-jul-2026 al 14-jul-2026: $2.400.000 ÷ 30 × 5 = $400.000 (mes de 30 días; Resolución 2388 de 2016 (PILA))
@@ -80,12 +128,29 @@ Sueldo y auxilio de transporte:
 Total: sueldo $1.080.000, auxilio de transporte $124.547,50
 ```
 
-El ejemplo completo se encuentra en [`examples/contrato_y_quincena.rs`](examples/contrato_y_quincena.rs) y se ejecuta con `cargo run --example contrato_y_quincena`.
+Los tramos sin auxilio salen con su motivo y su norma. Por ejemplo, cuando el empleador da el transporte:
 
-| Más ejemplos | Qué muestra |
+```rust
+contrato.registrar(Evento::TransporteDelEmpleador { desde: fecha(2026, 8, 1) })?;
+contrato.registrar(Evento::FinTransporteDelEmpleador { desde: fecha(2026, 9, 11) })?;
+```
+
+```text
+Salario de $4.000.000:
+- sin auxilio del 1-sep-2026 al 15-sep-2026: el salario $4.000.000 pasa de 2 salarios mínimos ($3.501.810) (Decreto 1470 de 2025: hasta 2 salarios mínimos)
+Salario integral:
+- sin auxilio del 1-sep-2026 al 15-sep-2026: el salario integral ya compensa los subsidios (CST art. 132, numeral 2)
+Transporte del empleador:
+- sin auxilio del 1-sep-2026 al 10-sep-2026: el empleador da el transporte (Ley 15 de 1959, art. 4)
+- auxilio del 11-sep-2026 al 15-sep-2026: $249.095 ÷ 30 × 5 = $41.515,83
+```
+
+| Ejemplos de esta parte | Qué muestra |
 |---|---|
-| [`examples/vencimientos.rs`](examples/vencimientos.rs) | Varios contratos en una fecha: cuáles hay que decidir y hasta cuándo se puede notificar |
-| [`examples/terminaciones.rs`](examples/terminaciones.rs) | Un término fijo que no se renueva y una renuncia a mitad de quincena |
+| [`examples/sueldo_y_auxilio.rs`](examples/sueldo_y_auxilio.rs) | El sueldo y el auxilio de cada tramo de la quincena, con el total |
+| [`examples/sin_auxilio.rs`](examples/sin_auxilio.rs) | Los tres casos sin auxilio: salario de más de 2 mínimos, salario integral y transporte del empleador |
+
+Reglas: [sueldo](docs/reglas/sueldo.md), [auxilio de transporte](docs/reglas/auxilio-transporte.md).
 
 ## Cada regla con su norma
 

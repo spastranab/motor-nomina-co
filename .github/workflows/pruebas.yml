@@ -28,9 +28,7 @@ jobs:
         run: cargo test
       - name: Ejemplos
         run: |
-          cargo run --example contrato_y_quincena
-          cargo run --example vencimientos
-          cargo run --example terminaciones
+          for e in examples/*.rs; do cargo run --example "$(basename "$e" .rs)"; done
 
   version-minima:
     name: Rust 1.70
